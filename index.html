@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Tessio Store</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f4f4f4;
+}
+
+header{
+    background:linear-gradient(90deg,#ff8c00,#1e8f3f);
+    color:white;
+    padding:15px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.logo{height:60px;}
+
+.btn-carrito{
+    background:white;
+    color:#1e8f3f;
+    font-weight:bold;
+}
+
+.productos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:20px;
+    padding:20px;
+}
+
+.tituloCategoria{
+    grid-column:1/-1;
+    font-size:24px;
+    color:#1e8f3f;
+    margin-top:15px;
+}
+
+.card{
+    background:white;
+    border-radius:10px;
+    padding:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    text-align:center;
+    transition:.3s;
+    cursor:pointer;
+}
+
+.card:hover{ transform:scale(1.03); }
+
+.card img{
+    width:100%;
+    height:180px;
+    object-fit:cover;
+    border-radius:8px;
+}
+
+.precio{
+    color:#1e8f3f;
+    font-weight:bold;
+    font-size:18px;
+}
+
+button{
+    background:#ff8c00;
+    border:none;
+    padding:10px;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+button:hover{background:#e67600;}
+
+.carrito{
+    position:fixed;
+    right:-400px;
+    top:0;
+    width:350px;
+    height:100%;
+    background:white;
+    box-shadow:-5px 0 10px rgba(0,0,0,0.3);
+    padding:20px;
+    transition:.3s;
+    overflow-y:auto;
+}
+
+.carrito.activo{ right:0; }
+
+.cerrar-carrito{
+    position:absolute;
+    top: 10px;
+    right:10px;
+    background:#ff8c00;
+    border:none;
+    color:white;
+    font-size:18px;
+    width:30px;
+    height:30px;
+    border-radius:60%;
+    cursor:pointer;
+}
+
+.cerrar-carrito:hover{
+    background:#e67600;
+}
+
+
+.btn-vaciar{ background:#1e8f3f; }
+.btn-wsp{ background:#25D366; margin-top:15px; }
+
+/* ===== MODAL ===== */
+
+.modal{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,.7);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:1000;
+}
+
+.modal.activo{ display:flex; }
+
+.modal-contenido{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    max-width:500px;
+    width:90%;
+    text-align:center;
+    position:relative;
+}
+
+.modal-contenido img{
+    width:100%;
+    max-height:400px;
+    object-fit:contain;
+}
+
+.cerrar{
+    position:absolute;
+    right:10px;
+    top:10px;
+    font-size:22px;
+    cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="./imagenes/logo.png" class="logo">
+<h2>Tienda 3D Tessio</h2>
+<button class="btn-carrito" onclick="toggleCarrito()">
+🛒 (<span id="contador">0</span>)
+</button>
+</header>
+
+<section class="productos" id="productos"></section>
+
+<!-- MODAL -->
+<div class="modal" id="modalProducto">
+<div class="modal-contenido">
+<span class="cerrar" onclick="cerrarModal()">✖</span>
+<img id="modalImg">
+<h2 id="modalNombre"></h2>
+<p id="modalDesc"></p>
+<h3 id="modalPrecio"></h3>
+</div>
+</div>
+
+<div class="carrito" id="carrito">
+<button class="cerrar-carrito" onclick="toggleCarrito()">✖</button>
+<h2>Carrito</h2>
+
+<ul id="listaCarrito"></ul>
+<h3>Total: $<span id="total">0</span></h3>
+<button class="btn-vaciar" onclick="vaciarCarrito()">Vaciar</button>
+<button class="btn-wsp" onclick="comprarWhatsApp()">Comprar por WhatsApp</button>
+</div>
+
+<script>
+
+const carrito=[];
+const numeroWhatsApp="5493564474344";
+
+/* ================= PRODUCTOS ================= */
+
+const productos = [
+
+/* -------------------- SOPORTES -------------------- */
+{ id:1,nombre:"Soporte para auriculares",categoria:"Soportes",precio:6500,imagen:"./imagenes/soporte auricular.jpeg"},
+{ id:2,nombre:"Soporte para Cargadores celulares",categoria:"Soportes",precio:7000,imagen:"./imagenes/soposrte cargador2.jpg"},
+{ id:3,nombre:"Soporte para Notebook",categoria:"Soportes",precio:8500,imagen:"./imagenes/soporte notebook2.jpg"},
+{ id:4,nombre:"Soporte para joystick Doble",categoria:"Soportes",precio:5500,imagen:"./imagenes/soporte joistik1.jpg"},
+{ id:5,nombre:"Soporte doble joystick y auricular",categoria:"Soportes",precio:11000,imagen:"./imagenes/soporte joystiky auri.jpg"},
+{ id:22,nombre:"Soporte para Notebook",categoria:"Soportes",precio:8000,imagen:"./imagenes/notebook.jpeg"},
+{ id:26,nombre:"Soporte auricular y joystick",categoria:"Soportes",precio:8500,imagen:"./imagenes/so auri y joyst1.jpg"},
+{ id:27,nombre:"Soporte para Gorras",categoria:"Soportes",precio:8000,imagen:"./imagenes/gorra.jpeg"},
+{ id:28,nombre:"Soporte para Lentes",categoria:"Soportes",precio:3000,imagen:"./imagenes/lemte.jpeg"},
+{ id:29,nombre:"Soporte para tablets",categoria:"Soportes",precio:6000,imagen:"./imagenes/tablets.jpeg"},
+{ id:30,nombre:"Soporte tablet regulable",categoria:"Soportes",precio:6500,imagen:"./imagenes/regulable.jpeg"},
+{ id:58,nombre:"Soporte tablet altura media",categoria:"Soportes",precio:8500,imagen:"./imagenes/tablemedia.jpeg"},
+{ id:59,nombre:"Soporte tablet y bandeja",categoria:"Soportes",precio:12000,imagen:"./imagenes/tabletbandeja.jpeg"},
+{ id:60,nombre:"Doble soporte para auriculares grande y chico",categoria:"Soportes",precio:11000,imagen:"./imagenes/cascoyauri.jpg"},
+{ id:61,nombre:"Soporte para 2 auriculares",categoria:"Soportes",precio:12000,imagen:"./imagenes/2 so auri.jpg"},
+{ id:73,nombre:"Soporte Auricular de Iphone",categoria:"Soportes",precio:11000,imagen:"./imagenes/so auri iphone.jpg"},
+{ id:74,nombre:"Soporte para Servilleta",categoria:"Soportes",precio:13500,imagen:"./imagenes/servilleta.jpg"},
+{ id:86,nombre:"Organizador de doble pizo",categoria:"Soportes",precio:12500,imagen:"./imagenes/orga2pizos.jpg"},
+
+
+
+/* -------------------- PORTA CELULARES -------------------- */
+{ id:6,nombre:"Porta Celulares Cuadriculado",categoria:"Porta Celulares",precio:6000,imagen:"./imagenes/soporte celu1.jpg"},
+{ id:12,nombre:"Porta celular Iphone",categoria:"Porta Celulares",precio:3000,imagen:"./imagenes/iphone.jpg"},
+{ id:21,nombre:"Porta celular Amarok",categoria:"Porta Celulares",precio:6000,imagen:"./imagenes/amarok1.jpg"},
+{ id:23,nombre:"Porta Celular Comun",categoria:"Porta Celulares",precio:3500,imagen:"./imagenes/sopocelu.jpeg"},
+{ id:25,nombre:"Porta Celular con apoyo auricular",categoria:"Porta Celulares",precio:3500,imagen:"./imagenes/celuauri.jpeg"},
+{ id:53,nombre:"Porta Celular Corazon",categoria:"Porta Celulares",precio:4500,imagen:"./imagenes/sopocora.jpeg"},
+{ id:64,nombre:"Porta Celular de Iphone",categoria:"Porta Celulares",precio:6500,imagen:"./imagenes/so iphone.jpg"},
+{ id:78,nombre:"Porta celular Iphone(Diferente modelo)",categoria:"Porta Celulares",precio:6000,imagen:"./imagenes/soporte iphone.jpg"},
+{ id:79,nombre:"Porta celular (diferente modelo)",categoria:"Porta Celulares",precio:5500,imagen:"./imagenes/celusoporte.jpg"},
+
+/* -------------------- PORTA PERFUMES -------------------- */
+{ id:7,nombre:"Porta perfumes 3 escalones con paredes",categoria:"Porta Perfumes",precio:18000,imagen:"./imagenes/porta perfumes1.jpg"},
+{ id:31,nombre:"Porta perfumes 3 escalones sin paredes",categoria:"Porta Perfumes",precio:12500,imagen:"./imagenes/3 escalones.jpeg"},
+{ id:32,nombre:"Porta perfumes comun",categoria:"Porta Perfumes",precio:12500,imagen:"./imagenes/3 escalonescomun.jpeg"},
+{ id:33,nombre:"Porta perfumes 2 escalones sin paredes",categoria:"Porta Perfumes",precio:7500,imagen:"./imagenes/2 escalonessin.jpeg"},
+{ id:34,nombre:"Porta perfumes 2 escalones con paredes",categoria:"Porta Perfumes",precio:5500,imagen:"./imagenes/2 escalonescon.jpeg"},
+
+/* -------------------- ORGANIZADORES -------------------- */
+{ id:8,nombre:"Organizador Mesita de luz",categoria:"Organizadores",precio:20000,imagen:"./imagenes/organizador1.jpg"},
+{ id:9,nombre:"Organizador para Objetos",categoria:"Organizadores",precio:8000,imagen:"./imagenes/organizador utiles2.jpg"},
+{ id:11,nombre:"Organizador 5 fundas celulares",categoria:"Organizadores",precio:4500,imagen:"./imagenes/fundas1.jpg"},
+{ id:36,nombre:"Organizador baño o maquillaje",categoria:"Organizadores",precio:8000,imagen:"./imagenes/orgabaño.jpeg"},
+{ id:56,nombre:"Otro organizador fundas",categoria:"Organizadores",precio:4500,imagen:"./imagenes/orgafunda.jpeg"},
+{ id:57,nombre:"Organizador 4 fundas celulares",categoria:"Organizadores",precio:5000,imagen:"./imagenes/4fundas.jpeg"},
+{ id:62,nombre:"Organizador de llaves inglesas",categoria:"Organizadores",precio:14500,imagen:"./imagenes/orga llaves.jpg"},
+{ id:66,nombre:"Organizador de cocina",categoria:"Organizadores",precio:9000,imagen:"./imagenes/organ cocina.jpg"},
+{ id:72,nombre:"Dispenser de huevos (x24)",categoria:"Organizadores",precio:19500,imagen:"./imagenes/huevo.jpg"},
+{ id:75,nombre:"Jaboneras",categoria:"Organizadores",precio:3500,imagen:"./imagenes/javoneras.jpg"},
+{ id:77,nombre:"Organizador de Baño",categoria:"Organizadores",precio:7000,imagen:"./imagenes/orgabaño.jpg"},
+{ id:80,nombre:"Organizador de baño",categoria:"Organizadores",precio:8000,imagen:"./imagenes/orgabañoo.jpg"},
+{ id:81,nombre:"Dispenser de huevos (x24)",categoria:"Organizadores",precio:8500,imagen:"./imagenes/huevo3.jpg"},
+{ id:82,nombre:"Dispenser de huevos (x6)",categoria:"Organizadores",precio:6000,imagen:"./imagenes/huevochico.jpg"},
+{ id:83,nombre:"Organizar de cocina para esponjas y jabon",categoria:"Organizadores",precio:10000,imagen:"./imagenes/espo.jpg"},
+{ id:85,nombre:"Organizador para tazas",categoria:"Organizadores",precio:13500,imagen:"./imagenes/tazas.jpg"},
+{ id:88,nombre:"Organizador de cables de extensión",categoria:"Organizadores",precio:7500,imagen:"./imagenes/cable2.jpg"},
+
+
+
+
+
+
+/* -------------------- MACETAS -------------------- */
+{ id:10,nombre:"Maceta Mano Corazon",categoria:"Macetas",precio:15000,imagen:"./imagenes/maceta corazon2.jpg"},
+{ id:35,nombre:"Maceta Mano Corazon Tornazolado",categoria:"Macetas",precio:15000,imagen:"./imagenes/tornazolado.jpeg"},
+{ id:37,nombre:"Macetas Compoteras",categoria:"Macetas",precio:1500,imagen:"./imagenes/macecompo.jpeg"},
+{ id:38,nombre:"Macetas Jardin",categoria:"Macetas",precio:3500,imagen:"./imagenes/macejardin.jpeg"},
+{ id:39,nombre:"Dos Macetas Piedras",categoria:"Macetas",precio:10500,imagen:"./imagenes/macepiedras.jpeg"},
+{ id:40,nombre:"Dos Macetas Hexagonales",categoria:"Macetas",precio:8500,imagen:"./imagenes/macehexa.jpeg"},
+{ id:42,nombre:"Dos Macetas Conitos",categoria:"Macetas",precio:8500,imagen:"./imagenes/maceconitos.jpeg"},
+
+/* -------------------- LLAVEROS -------------------- */
+{ id:13,nombre:"Llaveros personalizados",categoria:"Llaveros",precio:"Precio por privado",imagen:"./imagenes/llaveros personalizados1.jpg"},
+{ id:14,nombre:"Llaveros personalizados",categoria:"Llaveros",precio:"Precio por privado",imagen:"./imagenes/llaveros personalizados2.jpg"},
+{ id:15,nombre:"Llaveros personalizados",categoria:"Llaveros",precio:"Precio por privado",imagen:"./imagenes/llaveros personalizados3.jpg"},
+{ id:46,nombre:"Llavero Love",categoria:"Llaveros",precio:2500,imagen:"./imagenes/llaverolove.jpeg"},
+
+/* -------------------- DECORACIÓN -------------------- */
+{ id:24,nombre:"Porta Vela Corazon",categoria:"Decoración",precio:6500,imagen:"./imagenes/velacora.jpeg"},
+{ id:41,nombre:"Porta Vela",categoria:"Decoración",precio:4000,imagen:"./imagenes/portavela.jpeg"},
+{ id:44,nombre:"Caja Corazon con tapa",categoria:"Decoración",precio:3500,imagen:"./imagenes/cajacorazon.jpeg"},
+{ id:45,nombre:"Love con Ciudad",categoria:"Decoración",precio:6500,imagen:"./imagenes/love.jpeg"},
+{ id:47,nombre:"Corazon Infinito",categoria:"Decoración",precio:8000,imagen:"./imagenes/corainfinito.jpeg"},
+{ id:48,nombre:"2 Corazones y Love",categoria:"Decoración",precio:3000,imagen:"./imagenes/2coralove.jpeg"},
+{ id:49,nombre:"Amor de Pareja",categoria:"Decoración",precio:6000,imagen:"./imagenes/pareja.jpeg"},
+{ id:50,nombre:"Corazon I Love You",categoria:"Decoración",precio:11000,imagen:"./imagenes/corailoveyou.jpeg"},
+{ id:51,nombre:"Pareja Conectada",categoria:"Decoración",precio:4000,imagen:"./imagenes/pareconect.jpeg"},
+{ id:52,nombre:"Decoracion con Gatos",categoria:"Decoración",precio:5500,imagen:"./imagenes/gato.jpeg"},
+{ id:54,nombre:"Rosa Infinita",categoria:"Decoración",precio:8000,imagen:"./imagenes/rosainfinita.jpeg"},
+{ id:55,nombre:"Rosa de Amor",categoria:"Decoración",precio:3500,imagen:"./imagenes/rosaamor.jpeg"},
+{ id:67,nombre:"Doble Corazon",categoria:"Decoración",precio:6000,imagen:"./imagenes/2cora.jpg"},
+{ id:68,nombre:"Porta Vela",categoria:"Decoración",precio:6000,imagen:"./imagenes/porta vela .jpg"},
+{ id:69,nombre:"Arbol Con Pareja",categoria:"Decoración",precio:4000,imagen:"./imagenes/arbol pareja.jpg"},
+{ id:70,nombre:"Pareja Corazon",categoria:"Decoración",precio:10500,imagen:"./imagenes/parejacora.jpg"},
+{ id:71,nombre:"Porta Vela",categoria:"Decoración",precio:3500,imagen:"./imagenes/velaovalado.jpg"},
+
+/* -------------------- OTROS -------------------- */
+{ id:16,nombre:"Caja para objetos",categoria:"Otros",precio:6000,imagen:"./imagenes/caja.jpg"},
+{ id:17,nombre:"Caja organizadora",categoria:"Otros",precio:5000,imagen:"./imagenes/caja organizadora.jpg"},
+{ id:18,nombre:"Broche para cables",categoria:"Otros",precio:1000,imagen:"./imagenes/cable.jpg"},
+{ id:19,nombre:"Avion Dedalo Grande",categoria:"Otros",precio:10000,imagen:"./imagenes/avion2.jpg"},
+{ id:20,nombre:"Avion Dedalo Mediano",categoria:"Otros",precio:5000,imagen:"./imagenes/avion1.jpg"},
+{ id:43,nombre:"Calendario 2026 F1",categoria:"Otros",precio:12000,imagen:"./imagenes/f1.jpeg"},
+{ id:63,nombre:"Embudo Ø85mm",categoria:"Otros",precio:1500,imagen:"./imagenes/coladores.jpg"},
+{ id:65,nombre:"Escurridor de Esponja de Cocina",categoria:"Otros",precio:3500,imagen:"./imagenes/escurridor.jpg"},
+{ id:84,nombre:"Estuche de viaje para cepillos de dientes",categoria:"Otros",precio:1000,imagen:"./imagenes/cepillo.jpg"},
+{ id:89,nombre:"Calendario 2026 F1 sin DRS",categoria:"Otros",precio:8000,imagen:"./imagenes/F12.jpg"}
+
+];
+
+/* ===== MOSTRAR POR CATEGORIA ===== */
+
+const contenedor=document.getElementById("productos");
+const categorias={};
+
+productos.forEach(p=>{
+if(!categorias[p.categoria]) categorias[p.categoria]=[];
+categorias[p.categoria].push(p);
+});
+
+for(const categoria in categorias){
+
+contenedor.innerHTML+=`<div class="tituloCategoria">${categoria}</div>`;
+
+categorias[categoria].forEach(prod=>{
+contenedor.innerHTML+=`
+<div class="card" onclick="verProducto(${prod.id})">
+<img src="${prod.imagen}">
+<h3>${prod.nombre}</h3>
+<p class="precio">$${prod.precio}</p>
+<button onclick="event.stopPropagation(); agregar(${prod.id})">
+Agregar al carrito
+</button>
+</div>`;
+});
+}
+
+/* ===== MODAL ===== */
+
+function verProducto(id){
+const prod=productos.find(p=>p.id===id);
+
+modalImg.src=prod.imagen;
+modalNombre.textContent=prod.nombre;
+modalDesc.textContent=prod.descripcion || "";
+modalPrecio.textContent="$"+prod.precio;
+
+document.getElementById("modalProducto").classList.add("activo");
+}
+
+function cerrarModal(){
+document.getElementById("modalProducto").classList.remove("activo");
+}
+
+/* ===== CARRITO ===== */
+
+function agregar(id){
+const producto=productos.find(p=>p.id===id);
+carrito.push(producto);
+actualizar();
+document.getElementById("carrito").classList.add("activo");
+}
+
+function actualizar(){
+const lista=document.getElementById("listaCarrito");
+const total=document.getElementById("total");
+const contador=document.getElementById("contador");
+
+lista.innerHTML="";
+let suma=0;
+
+carrito.forEach((item,index)=>{
+if(typeof item.precio==="number") suma+=item.precio;
+
+lista.innerHTML+=`
+<li>
+${item.nombre} - $${item.precio}
+<button onclick="eliminar(${index})">X</button>
+</li>`;
+});
+
+total.textContent=suma;
+contador.textContent=carrito.length;
+}
+
+function eliminar(i){
+carrito.splice(i,1);
+actualizar();
+}
+
+function vaciarCarrito(){
+carrito.length=0;
+actualizar();
+}
+
+function toggleCarrito(){
+document.getElementById("carrito").classList.toggle("activo");
+}
+
+function comprarWhatsApp(){
+if(carrito.length===0){
+alert("El carrito está vacío");
+return;
+}
+
+let mensaje="Hola! Quiero comprar:%0A";
+let total=0;
+
+carrito.forEach(item=>{
+mensaje+=`- ${item.nombre} ($${item.precio})%0A`;
+if(typeof item.precio==="number") total+=item.precio;
+});
+
+mensaje+=`%0ATotal: $${total}`;
+
+window.open(`https://wa.me/${numeroWhatsApp}?text=${mensaje}`);
+}
+
+</script>
+</body>
+</html>
